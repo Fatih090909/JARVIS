@@ -285,7 +285,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
 
     private fun listenOffline() {
         if (!modelReady || model == null) {
-            respond("Türkçe ses modeli henüz hazırlanıyor. Biraz bekleyin.")
+            if (model == null) loadOfflineSpeechModel()
+            respond("Türkçe ses modeli hazırlanıyor. Hazır olduğunda tekrar DİNLE seçeneğine dokunun.")
             return
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
