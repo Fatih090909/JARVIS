@@ -31,8 +31,12 @@ jobs:
           mv /tmp/vosk-tr/vosk-model-small-tr-0.3 app/src/main/assets/model-tr-0.3
           printf 'jarvis-vosktr-small-0.3-v1\\n' > app/src/main/assets/model-tr-0.3/uuid
           test -s app/src/main/assets/model-tr-0.3/uuid
+          echo "Model asset contents:"
+          find app/src/main/assets/model-tr-0.3 -maxdepth 2 -type f | head -40
+          test -d app/src/main/assets/model-tr-0.3/am
           test -d app/src/main/assets/model-tr-0.3/conf
-          test -d app/src/main/assets/model-tr-0.3/graph
+          test -f app/src/main/assets/model-tr-0.3/conf/model.conf
+          test -d app/src/main/assets/model-tr-0.3/graph || test -d app/src/main/assets/model-tr-0.3/graph-
       - name: Build debug APK
         run: gradle assembleDebug
       - name: Upload APK
