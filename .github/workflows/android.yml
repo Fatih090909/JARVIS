@@ -29,7 +29,7 @@ jobs:
           curl -L --fail --retry 3 https://alphacephei.com/vosk/models/vosk-model-small-tr-0.3.zip -o /tmp/vosk-tr.zip
           unzip -q /tmp/vosk-tr.zip -d /tmp/vosk-tr
           mv /tmp/vosk-tr/vosk-model-small-tr-0.3 app/src/main/assets/model-tr-0.3
-          printf 'jarvis-vosktr-small-0.3-v1\\n' > app/src/main/assets/model-tr-0.3/uuid
+          printf 'jarvis-vosktr-small-0.3-v1\n' > app/src/main/assets/model-tr-0.3/uuid
           test -s app/src/main/assets/model-tr-0.3/uuid
           echo "Model asset contents:"
           find app/src/main/assets/model-tr-0.3 -maxdepth 2 -type f | head -40
