@@ -293,7 +293,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
         cornerRadius = 15f
     }
 
-    private fun margins(w: Int, h: Int, l: Int, t: Int, r: Int, b) =
+    private fun margins(w: Int, h: Int, l: Int, t: Int, r: Int, b: Int) =
         LinearLayout.LayoutParams(w, h).apply { setMargins(l, t, r, b) }
 
     private fun section(parent: LinearLayout, label: String) {
