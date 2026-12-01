@@ -11,7 +11,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import.speech.tts.TextToSpeech
+import android.speech.tts.TextToSpeech
 import org.json.JSONObject
 import org.vosk.Model
 import org.vosk.Recognizer
@@ -123,7 +123,7 @@ class WakeWordService : Service(), RecognitionListener {
 
     override fun onFinalResult(hypothesis: String?) {
         if (shuttingDown) return
-        val heard = try { JSONObject(hypothesis ?: "{}").optString("text").lowercase(Locale("tr", "TR")).trim() }
+        val heard = try { JSONObject(hypothesis ?: "{}").optString("text").lowercase(Locale("tr", "TR")).trim().replace("cervis", "jarvis").replace("cerbis", "jarvis").replace("carvis", "jarvis") }
                     catch (_: Exception) { "" }
         if (heard.isBlank()) {
             handler.postDelayed({ startRecognition() }, 350)
