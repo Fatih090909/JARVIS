@@ -81,7 +81,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setHintTextColor(Color.rgb(100, 130, 150))
             setTextColor(Color.WHITE)
             textSize = 16f
-            singleLine = false
+            setSingleLine(false)
             minLines = 2
             setPadding(16, 12, 16, 12)
             background = panel()
