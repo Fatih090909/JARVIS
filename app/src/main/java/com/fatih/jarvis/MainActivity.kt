@@ -44,100 +44,184 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
     }
 
     private fun buildInterface() {
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(20, 16, 20, 16)
+            setPadding(16, 10, 16, 12)
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(3, 8, 18), Color.rgb(7, 24, 43), Color.rgb(2, 7, 16)))
+                intArrayOf(Color.rgb(2, 7, 19), Color.rgb(5, 20, 39), Color.rgb(1, 5, 14)))
         }
-        val scroll = ScrollView(this)
+        val scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false }
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
         content.addView(TextView(this).apply {
             text = "J.A.R.V.I.S"
-            textSize = 29f
-            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
-            setTextColor(Color.rgb(86, 224, 255))
+            textSize = 30f
+            typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.BOLD)
+            setTextColor(Color.rgb(76, 225, 255))
             gravity = Gravity.CENTER
-            letterSpacing = .20f
-            setPadding(0, 14, 0, 2)
+            letterSpacing = .28f
+            setShadowLayer(18f, 0f, 0f, Color.rgb(0, 170, 255))
+            setPadding(0, 12, 0, 0)
         })
         content.addView(TextView(this).apply {
-            text = "PERSONAL INTELLIGENCE SYSTEM"
+            text = "PERSONAL AI  //  TACTICAL INTERFACE"
             textSize = 9f
-            setTextColor(Color.rgb(117, 169, 194))
+            setTextColor(Color.rgb(105, 174, 207))
             gravity = Gravity.CENTER
-            letterSpacing = .18f
-            setPadding(0, 0, 0, 4)
+            letterSpacing = .19f
+            setPadding(0, 3, 0, 4)
         })
 
         core = JarvisCoreView(this)
-        content.addView(core, LinearLayout.LayoutParams(-1, 190))
+        content.addView(core, LinearLayout.LayoutParams(-1, 230))
 
         status = TextView(this).apply {
-            text = "OFFLINE CORE  /  MODEL LOADING"
-            textSize = 11f
+            text = "●  CORE INITIALIZING  •  TURKISH MODEL LOADING"
+            textSize = 10f
             gravity = Gravity.CENTER
-            setTextColor(Color.rgb(255, 202, 96))
-            setPadding(12, 12, 12, 12)
-            background = panel()
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            letterSpacing = .06f
+            setTextColor(Color.rgb(255, 204, 111))
+            setPadding(12, 13, 12, 13)
+            background = hudPanel(Color.rgb(255, 190, 80))
         }
-        content.addView(status, margins(-1, -2, 0, 0, 0, 16))
+        content.addView(status, margins(-1, -2, 0, 2, 0, 12))
 
-        section(content, "VOICE INTERFACE")
+        val telemetry = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        telemetry.addView(infoTile("AI CORE", "OFFLINE"), LinearLayout.LayoutParams(0, 54, 1f).apply { rightMargin = 5 })
+        telemetry.addView(infoTile("VOICE", "TURKISH"), LinearLayout.LayoutParams(0, 54, 1f).apply { leftMargin = 5; rightMargin = 5 })
+        telemetry.addView(infoTile("MEMORY", "LOCAL"), LinearLayout.LayoutParams(0, 54, 1f).apply { leftMargin = 5 })
+        content.addView(telemetry)
+
+        sectionHud(content, "01  /  VOICE COMMAND")
         command = EditText(this).apply {
-            hint = "Komutunu yaz veya dinlemeyi başlat..."
-            setHintTextColor(Color.rgb(103, 135, 154))
+            hint = "Bir komut girin..."
+            setHintTextColor(Color.rgb(85, 124, 150))
             setTextColor(Color.WHITE)
-            textSize = 15f
-            minLines = 2
-            setPadding(15, 12, 15, 12)
-            background = panel()
+            textSize = 16f
+            minLines = 1
+            maxLines = 3
+            setPadding(16, 15, 16, 15)
+            background = hudPanel(Color.rgb(43, 178, 221))
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
+            setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
+                    hideKeyboard()
+                    handleCommand(text.toString())
+                    true
+                } else false
+            }
         }
-        content.addView(command, margins(-1, -2, 0, 0, 0, 10))
+        content.addView(command, margins(-1, -2, 0, 0, 0, 9))
 
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        actions.addView(makeButton("◉  DİNLE") { listenOffline() },
-            LinearLayout.LayoutParams(0, 52, 1f).apply { rightMargin = 6 })
-        actions.addView(makeButton("GÖNDER") { handleCommand(command.text.toString()) },
-            LinearLayout.LayoutParams(0, 52, 1f).apply { leftMargin = 6 })
+        actions.addView(hudButton("◉   DİNLE", true) { hideKeyboard(); listenOffline() },
+            LinearLayout.LayoutParams(0, 54, 1f).apply { rightMargin = 5 })
+        actions.addView(hudButton("➤   GÖNDER", false) { hideKeyboard(); handleCommand(command.text.toString()) },
+            LinearLayout.LayoutParams(0, 54, 1f).apply { leftMargin = 5 })
         content.addView(actions)
 
-        section(content, "JARVIS RESPONSE")
+        sectionHud(content, "02  /  SYSTEM RESPONSE")
         answer = TextView(this).apply {
-            text = "Merhaba. Çevrimdışı sistem başlatılıyor."
+            text = "JARVIS çevrimdışı çekirdeği başlatılıyor. Komutlarınız için hazır olduğumda bildireceğim."
             textSize = 15f
-            setTextColor(Color.rgb(224, 240, 248))
-            setPadding(16, 17, 16, 17)
-            minHeight = 82
-            background = panel()
+            setTextColor(Color.rgb(215, 237, 249))
+            setPadding(17, 17, 17, 17)
+            minHeight = 88
+            background = hudPanel(Color.rgb(38, 127, 175))
         }
         content.addView(answer)
 
-        section(content, "LOCAL MEMORY")
+        sectionHud(content, "03  /  LOCAL MEMORY")
         val memory = EditText(this).apply {
-            hint = "Saklamak istediğin not..."
-            setHintTextColor(Color.rgb(103, 135, 154))
+            hint = "Sisteme kaydedilecek not..."
+            setHintTextColor(Color.rgb(85, 124, 150))
             setTextColor(Color.WHITE)
-            setPadding(15, 12, 15, 12)
-            background = panel()
+            textSize = 14f
+            setPadding(16, 14, 16, 14)
+            background = hudPanel(Color.rgb(43, 178, 221))
             setText(prefs.getString("note", ""))
         }
-        content.addView(memory, margins(-1, -2, 0, 0, 0, 9))
-        content.addView(makeButton("NOTU KAYDET") {
+        content.addView(memory, margins(-1, -2, 0, 0, 0, 8))
+        content.addView(hudButton("▣   HAFIZAYA KAYDET", false) {
+            hideKeyboard()
             prefs.edit().putString("note", memory.text.toString()).apply()
-            respond("Notunuz bu telefona kaydedildi.")
-        })
+            respond("Bilgi yerel hafızaya kaydedildi.")
+        }, margins(-1, 52, 0, 0, 0, 4))
+
         content.addView(TextView(this).apply {
-            text = "TURKISH OFFLINE RECOGNITION  •  LOCAL MEMORY"
-            textSize = 9f
+            text = "SECURE LOCAL SESSION     •     ANDROID DEVICE"
+            textSize = 8f
             gravity = Gravity.CENTER
-            setTextColor(Color.rgb(91, 132, 155))
-            setPadding(0, 20, 0, 8)
+            setTextColor(Color.rgb(76, 126, 154))
+            letterSpacing = .12f
+            setPadding(0, 17, 0, 10)
         })
         setContentView(root)
+    }
+
+    private fun infoTile(label: String, value: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        background = hudPanel(Color.rgb(30, 112, 153))
+        addView(TextView(this@MainActivity).apply {
+            text = label
+            textSize = 8f
+            letterSpacing = .12f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(94, 164, 192))
+        })
+        addView(TextView(this@MainActivity).apply {
+            text = value
+            textSize = 10f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(90, 224, 255))
+            setPadding(0, 3, 0, 0)
+        })
+    }
+
+    private fun sectionHud(parent: LinearLayout, label: String) {
+        parent.addView(TextView(this).apply {
+            text = label
+            textSize = 10f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(74, 207, 245))
+            letterSpacing = .12f
+            setPadding(2, 17, 0, 8)
+        })
+    }
+
+    private fun hudPanel(accent: Int) = GradientDrawable().apply {
+        setColor(Color.argb(175, 6, 23, 41))
+        setStroke(1, Color.argb(190, Color.red(accent), Color.green(accent), Color.blue(accent)))
+        cornerRadius = 16f
+    }
+
+    private fun hudButton(label: String, primary: Boolean, action: () -> Unit) = Button(this).apply {
+        text = label
+        textSize = 11f
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+        setTextColor(if (primary) Color.rgb(2, 17, 29) else Color.rgb(91, 224, 255))
+        background = GradientDrawable().apply {
+            cornerRadius = 15f
+            if (primary) setColor(Color.rgb(65, 211, 244))
+            else {
+                setColor(Color.argb(190, 7, 27, 47))
+                setStroke(2, Color.rgb(38, 158, 197))
+            }
+        }
+        isAllCaps = false
+        setOnClickListener { action() }
+    }
+
+    private fun hideKeyboard() {
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        imm.hideSoftInputFromWindow(command.windowToken, 0)
+        command.clearFocus()
     }
 
     private fun loadOfflineSpeechModel() {
