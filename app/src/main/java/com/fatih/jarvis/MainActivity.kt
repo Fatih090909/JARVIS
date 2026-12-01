@@ -295,30 +295,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
 
     private fun loadOfflineSpeechModel() {
         status.text = "OFFLINE CORE  /  TURKISH MODEL LOADING"
-        Thread {
-            try {
-                StorageService.unpack(this, "model-tr-0.3", "model",
-                    { loaded ->
-                        runOnUiThread {
-                            model = loaded
-                            modelReady = true
-                            status.text = "OFFLINE CORE  /  TURKISH VOICE READY"
-                            respond("Türkçe çevrimdışı ses tanıma hazır.")
-                        }
-                    },
-                    { error ->
-                        runOnUiThread {
-                            status.text = "VOICE MODEL ERROR"
-                            answer.text = "Ses modeli yüklenemedi: ${error.message ?: "bilinmeyen hata"}"
-                        }
-                    })
-            } catch (error: Exception) {
+        answer.text = "Türkçe ses modeli kontrol ediliyor..."
+        StorageService.unpack(this, "model-tr-0.3", "model",
+            { loaded ->
                 runOnUiThread {
-                    status.text = "VOICE MODEL ERROR"
-                    answer.text = "Çevrimdışı ses sistemi başlatılamadı."
+                    model = loaded
+                    modelReady = true
+                    status.text = "OFFLINE CORE  /  TURKISH VOICE READY"
+                    respond("Türkçe çevrimdışı ses tanıma hazır.")
                 }
-            }
-        }.start()
+            },
+            { error ->
+                runOnUiThread {
+                    modelReady = false
+                    status.text = "VOICE MODEL ERROR"
+                    answer.text = "Türkçe model açılamadı: ${error.message ?: "bilinmeyen hata"}. Model dosyaları ve UUID kontrol edilmeli."
+                }
+            })
     }
 
     private fun startBackgroundListening() {
@@ -398,9 +391,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
         }
     }
 
-    override fun onResult(hypothesis: String?) {
-        processSpeechResult(hypothesis)
-    }
+    override fun onResult(hypothesis: String?) {}
 
     override fun onFinalResult(hypothesis: String?) {
         processSpeechResult(hypothesis)
