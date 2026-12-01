@@ -358,8 +358,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
 
     private fun hideKeyboard() {
         val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-        imm.hideSoftInputFromWindow(command.windowToken, 0)
-        command.clearFocus()
+        if (::command.isInitialized) {
+            imm.hideSoftInputFromWindow(command.windowToken, 0)
+            command.clearFocus()
+        }
     }
 
     private fun loadOfflineSpeechModel() {
