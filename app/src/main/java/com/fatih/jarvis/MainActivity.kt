@@ -56,117 +56,171 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
 
     private fun buildInterface() {
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        val bg = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.rgb(2, 7, 19), Color.rgb(5, 20, 39), Color.rgb(1, 5, 14)))
+        window.statusBarColor = Color.rgb(2, 8, 19)
+        window.navigationBarColor = Color.rgb(2, 8, 19)
         mainRoot = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 12, 18, 8)
-            background = bg
+            setPadding(14, 8, 14, 5)
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(1, 5, 16), Color.rgb(3, 17, 34), Color.rgb(1, 6, 17)))
         }
         pageContainer = FrameLayout(this)
         mainRoot.addView(pageContainer, LinearLayout.LayoutParams(-1, 0, 1f))
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(0, 8, 0, 4)
+            setPadding(0, 6, 0, 0)
+            background = GradientDrawable().apply {
+                setColor(Color.argb(235, 3, 13, 28))
+                setStroke(1, Color.rgb(20, 101, 145))
+                cornerRadius = 20f
+            }
         }
-        val tabs = listOf("HOME", "VOICE", "MEMORY", "SYSTEM", "AI")
-        tabs.forEach { tab ->
-            nav.addView(Button(this).apply {
-                text = tab
-                textSize = 9f
-                isAllCaps = false
+        listOf("HOME", "VOICE", "MEMORY", "SYSTEM", "AI").forEach { tab ->
+            nav.addView(TextView(this).apply {
+                text = when(tab) { "HOME" -> "⌂\nANA"; "VOICE" -> "〰\nSES"; "MEMORY" -> "▤\nHAFIZA"; "SYSTEM" -> "⌘\nSİSTEM"; else -> "✧\nONLINE" }
+                gravity = Gravity.CENTER
+                textSize = 10f
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
-                setTextColor(Color.rgb(75, 220, 255))
-                background = GradientDrawable().apply {
-                    setColor(Color.argb(210, 7, 28, 48))
-                    setStroke(1, Color.rgb(35, 137, 174))
-                    cornerRadius = 12f
-                }
-                setPadding(3, 0, 3, 0)
+                setTextColor(Color.rgb(73, 211, 255))
+                setPadding(2, 7, 2, 7)
                 setOnClickListener { if (tab == "AI") openFreeAi() else showPage(tab) }
-            }, LinearLayout.LayoutParams(0, 48, 1f).apply { if (tab != "AI") rightMargin = 5 })
+            }, LinearLayout.LayoutParams(0, 58, 1f))
         }
-        mainRoot.addView(nav, LinearLayout.LayoutParams(-1, 56))
+        mainRoot.addView(nav, LinearLayout.LayoutParams(-1, 64))
         dashboardRoot = mainRoot
         setContentView(mainRoot)
         showPage("HOME")
     }
 
-    private fun pageBase(title: String, subtitle: String): LinearLayout {
-        val page = LinearLayout(this).apply {
+    private fun hologramCard(title: String, subtitle: String, icon: String, accent: Int = Color.rgb(54, 194, 245)): LinearLayout {
+        return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(2, 10, 2, 16)
+            setPadding(13, 12, 13, 12)
+            background = hudPanel(accent)
+            addView(TextView(this@MainActivity).apply {
+                text = icon; textSize = 24f; setTextColor(accent)
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = title; textSize = 11f
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                setTextColor(Color.rgb(213, 241, 255)); setPadding(0, 5, 0, 3)
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = subtitle; textSize = 9f; setTextColor(Color.rgb(100, 174, 207))
+            })
         }
-        page.addView(TextView(this).apply {
-            text = title
-            textSize = 27f
+    }
+
+    private fun pageHeader(section: String): LinearLayout {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(2, 8, 2, 14)
+        }
+        val emblem = ImageView(this).apply {
+            setImageResource(com.fatih.jarvis.R.drawable.jarvis_emblem)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        header.addView(emblem, LinearLayout.LayoutParams(48, 48))
+        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(10, 0, 0, 0) }
+        titles.addView(TextView(this).apply {
+            text = "J.A.R.V.I.S"; textSize = 23f; letterSpacing = .18f
             typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.BOLD)
-            setTextColor(Color.rgb(76, 225, 255))
-            letterSpacing = .12f
-            setShadowLayer(16f, 0f, 0f, Color.rgb(0, 150, 255))
+            setTextColor(Color.rgb(82, 222, 255)); setShadowLayer(14f, 0f, 0f, Color.rgb(0, 132, 255))
         })
-        page.addView(TextView(this).apply {
-            text = subtitle
-            textSize = 9f
-            setTextColor(Color.rgb(105, 174, 207))
-            letterSpacing = .16f
-            setPadding(0, 3, 0, 18)
+        titles.addView(TextView(this).apply {
+            text = section; textSize = 8f; letterSpacing = .15f
+            setTextColor(Color.rgb(87, 154, 191))
         })
-        return page
+        header.addView(titles, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(TextView(this).apply {
+            text = "●\nONLINE"; textSize = 9f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(65, 235, 170))
+        })
+        return header
     }
 
     private fun showPage(tab: String) {
-        val page = pageBase("J.A.R.V.I.S", when(tab) {
-            "HOME" -> "PERSONAL INTELLIGENCE  /  COMMAND DECK"
-            "VOICE" -> "AUDIO INTERFACE  /  TURKISH OFFLINE"
-            "MEMORY" -> "LOCAL STORAGE  /  PRIVATE NOTES"
-            else -> "DEVICE CONTROL  /  SERVICE STATUS"
-        })
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(1, 2, 1, 14) }
+        page.addView(pageHeader(when(tab) {
+            "HOME" -> "HOLOGRAPHIC COMMAND DECK  /  V 2.0"
+            "VOICE" -> "VOICE INTERFACE  /  TURKISH OFFLINE"
+            "MEMORY" -> "LOCAL MEMORY  /  PRIVATE STORAGE"
+            "SYSTEM" -> "SYSTEM DIAGNOSTICS  /  LIVE STATUS"
+            else -> "ONLINE INTELLIGENCE"
+        }))
         val scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false }
         when(tab) {
             "HOME" -> {
-                core = JarvisCoreView(this)
-                page.addView(core, LinearLayout.LayoutParams(-1, 260))
-                status = TextView(this).apply {
-                    text = "●  CORE INITIALIZING"
-                    textSize = 10f
-                    gravity = Gravity.CENTER
-                    typeface = android.graphics.Typeface.DEFAULT_BOLD
-                    setTextColor(Color.rgb(255, 204, 111))
-                    setPadding(12, 14, 12, 14)
-                    background = hudPanel(Color.rgb(255, 190, 80))
+                val hero = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+                    setPadding(8, 12, 8, 10); background = hudPanel(Color.rgb(26, 164, 229))
                 }
-                page.addView(status, margins(-1, -2, 0, 6, 0, 18))
-                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                row.addView(infoTile("AI CORE", "LOCAL"), LinearLayout.LayoutParams(0, 72, 1f).apply { rightMargin = 5 })
-                row.addView(infoTile("VOICE", "TR"), LinearLayout.LayoutParams(0, 72, 1f).apply { leftMargin = 5; rightMargin = 5 })
-                row.addView(infoTile("MEMORY", "ON"), LinearLayout.LayoutParams(0, 72, 1f).apply { leftMargin = 5 })
-                page.addView(row)
-                sectionHud(page, "SYSTEM RESPONSE")
+                hero.addView(TextView(this).apply {
+                    text = "HOLOGRAPHIC CORE  /  01"; textSize = 9f; letterSpacing = .2f
+                    setTextColor(Color.rgb(91, 188, 224))
+                })
+                core = JarvisCoreView(this)
+                hero.addView(core, LinearLayout.LayoutParams(-1, 226))
+                hero.addView(TextView(this).apply {
+                    text = "JUST A RATHER VERY INTELLIGENT SYSTEM"
+                    textSize = 8f; letterSpacing = .12f; gravity = Gravity.CENTER
+                    setTextColor(Color.rgb(75, 177, 214))
+                })
+                page.addView(hero, margins(-1, -2, 0, 0, 0, 12))
+                val statusRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                status = TextView(this).apply {
+                    text = if (modelReady) "● VOICE CORE READY" else "● VOICE CORE INITIALIZING"
+                    textSize = 9f; gravity = Gravity.CENTER; setTextColor(Color.rgb(83, 226, 255))
+                    setPadding(8, 12, 8, 12); background = hudPanel(Color.rgb(43, 177, 222))
+                }
+                statusRow.addView(status, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 5 })
+                statusRow.addView(hologramCard("SECURE MEMORY", "LOCAL NOTES", "◈"), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = 5 })
+                page.addView(statusRow, margins(-1, -2, 0, 0, 0, 10))
+                page.addView(TextView(this).apply {
+                    text = "SYSTEM TELEMETRY"; textSize = 10f; letterSpacing = .17f
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    setTextColor(Color.rgb(63, 198, 241)); setPadding(3, 8, 0, 8)
+                })
+                val telemetry = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                telemetry.addView(hologramCard("CPU", "DEVICE LOAD", "▥"), LinearLayout.LayoutParams(0, 88, 1f).apply { rightMargin = 5 })
+                telemetry.addView(hologramCard("VOICE", "TURKISH STT", "〰"), LinearLayout.LayoutParams(0, 88, 1f).apply { leftMargin = 5; rightMargin = 5 })
+                telemetry.addView(hologramCard("NETWORK", "ONLINE AI", "⌁"), LinearLayout.LayoutParams(0, 88, 1f).apply { leftMargin = 5 })
+                page.addView(telemetry, margins(-1, -2, 0, 0, 0, 12))
+                page.addView(TextView(this).apply {
+                    text = "J.A.R.V.I.S  /  SYSTEM MESSAGE"; textSize = 9f; letterSpacing = .14f
+                    setTextColor(Color.rgb(61, 191, 232)); setPadding(3, 5, 0, 7)
+                })
                 answer = TextView(this).apply {
-                    text = "JARVIS çekirdeği başlatılıyor. Ses ve komut sistemleri hazırlanıyor."
-                    textSize = 15f
-                    setTextColor(Color.rgb(215, 237, 249))
-                    setPadding(18, 20, 18, 20)
-                    minHeight = 105
-                    background = hudPanel(Color.rgb(38, 127, 175))
+                    text = "Merhaba. Sistem arayüzü hazır. Komutlarını bekliyorum."
+                    textSize = 14f; setTextColor(Color.rgb(203, 232, 248))
+                    setPadding(16, 17, 16, 17); minHeight = 78
+                    background = hudPanel(Color.rgb(30, 124, 180))
                 }
                 page.addView(answer)
-                page.addView(hudButton("◉  SES KONTROLÜNE GEÇ", true) { showPage("VOICE") }, margins(-1, 54, 0, 18, 0, 0))
+                page.addView(hudButton("◉  VOICE COMMAND CENTER", true) { showPage("VOICE") }, margins(-1, 54, 0, 12, 0, 0))
             }
             "VOICE" -> {
-                core = JarvisCoreView(this)
-                page.addView(core, LinearLayout.LayoutParams(-1, 230))
-                status = TextView(this).apply {
-                    text = if (modelReady) "TURKISH VOICE  /  READY" else "TURKISH VOICE  /  LOADING"
-                    textSize = 11f; gravity = Gravity.CENTER; setTextColor(Color.rgb(87,220,255))
-                    setPadding(12, 15, 12, 15); background = hudPanel(Color.rgb(43,178,221))
+                val panel = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+                    background = hudPanel(Color.rgb(32, 173, 231)); setPadding(10, 12, 10, 12)
                 }
-                page.addView(status, margins(-1, -2, 0, 0, 0, 14))
+                panel.addView(TextView(this).apply {
+                    text = "VOICE RECOGNITION  /  TR-TR"; textSize = 9f; letterSpacing = .14f
+                    setTextColor(Color.rgb(87, 190, 227))
+                })
+                core = JarvisCoreView(this)
+                panel.addView(core, LinearLayout.LayoutParams(-1, 215))
+                status = TextView(this).apply {
+                    text = if (modelReady) "● TURKISH MODEL READY" else "● MODEL LOADING"
+                    textSize = 10f; gravity = Gravity.CENTER; setTextColor(Color.rgb(80, 225, 255))
+                    setPadding(10, 10, 10, 10)
+                }
+                panel.addView(status)
+                page.addView(panel, margins(-1, -2, 0, 0, 0, 12))
                 command = EditText(this).apply {
                     hint = "Jarvis'e komut ver..."
-                    setHintTextColor(Color.rgb(85,124,150)); setTextColor(Color.WHITE); textSize = 16f
+                    setHintTextColor(Color.rgb(81, 130, 157)); setTextColor(Color.WHITE); textSize = 16f
                     setPadding(16, 16, 16, 16); background = hudPanel(Color.rgb(43,178,221))
                     imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
                     setOnEditorActionListener { _, id, _ ->
@@ -175,59 +229,44 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
                         } else false
                     }
                 }
-                page.addView(command, margins(-1, -2, 0, 0, 0, 12))
-                page.addView(hudButton("◉  BAŞLAT / DİNLE", true) { hideKeyboard(); listenOffline() }, margins(-1, 58, 0, 0, 0, 9))
-                page.addView(hudButton("▶  ARKA PLAN DİNLEMESİNİ BAŞLAT", false) { startBackgroundListening() }, margins(-1, 52, 0, 0, 0, 8))
-                page.addView(hudButton("■  ARKA PLAN DİNLEMESİNİ DURDUR", false) { stopBackgroundListening() }, margins(-1, 52, 0, 0, 0, 12))
-                sectionHud(page, "SON YANIT")
+                page.addView(command, margins(-1, -2, 0, 0, 0, 10))
+                page.addView(hudButton("◉  TEK SEFERLİK DİNLEMEYİ BAŞLAT", true) { hideKeyboard(); listenOffline() }, margins(-1, 56, 0, 0, 0, 8))
+                page.addView(hudButton("▶  SÜREKLİ DİNLEMEYİ BAŞLAT", false) { startBackgroundListening() }, margins(-1, 52, 0, 0, 0, 8))
+                page.addView(hudButton("■  DİNLEMEYİ DURDUR", false) { stopBackgroundListening() }, margins(-1, 52, 0, 0, 0, 12))
                 answer = TextView(this).apply {
-                    text = "Komut bekleniyor."; textSize = 15f; setTextColor(Color.WHITE)
-                    setPadding(18, 20, 18, 20); minHeight = 90; background = hudPanel(Color.rgb(38,127,175))
+                    text = "JARVIS yanıtları burada görüntülenir."; textSize = 14f
+                    setTextColor(Color.WHITE); setPadding(16, 17, 16, 17)
+                    background = hudPanel(Color.rgb(30,124,180))
                 }
                 page.addView(answer)
             }
             "MEMORY" -> {
-                page.addView(TextView(this).apply {
-                    text = "Cihazında saklanan notlar. Bu alan çevrimdışı kullanılabilir."
-                    textSize = 14f; setTextColor(Color.rgb(170,205,224)); setPadding(0, 4, 0, 18)
-                })
+                page.addView(hologramCard("PERSONAL MEMORY BANK", "Bu notlar cihazında yerel olarak saklanır.", "◈"), margins(-1, -2, 0, 0, 0, 12))
                 memoryInput = EditText(this).apply {
-                    hint = "Notunu buraya yaz..."
+                    hint = "JARVIS için notunu buraya yaz..."
                     setHintTextColor(Color.rgb(85,124,150)); setTextColor(Color.WHITE); textSize = 16f
-                    minLines = 5; gravity = Gravity.TOP; setPadding(16,16,16,16)
-                    background = hudPanel(Color.rgb(43,178,221))
-                    setText(prefs.getString("note", ""))
+                    minLines = 7; gravity = Gravity.TOP; setPadding(16,16,16,16)
+                    background = hudPanel(Color.rgb(43,178,221)); setText(prefs.getString("note", ""))
                 }
-                page.addView(memoryInput, margins(-1, 180, 0, 0, 0, 12))
-                page.addView(hudButton("▣  NOTU KAYDET", true) {
-                    hideKeyboard()
-                    prefs.edit().putString("note", memoryInput.text.toString()).apply()
+                page.addView(memoryInput, margins(-1, 220, 0, 0, 0, 12))
+                page.addView(hudButton("▣  HAFIZAYA KAYDET", true) {
+                    hideKeyboard(); prefs.edit().putString("note", memoryInput.text.toString()).apply()
                     Toast.makeText(this, "Not yerel hafızaya kaydedildi", Toast.LENGTH_SHORT).show()
-                }, margins(-1, 56, 0, 0, 0, 14))
-                page.addView(hudButton("⌕  KAYITLI NOTU SESLİ OKU", false) {
+                }, margins(-1, 56, 0, 0, 0, 9))
+                page.addView(hudButton("◖  KAYITLI NOTU SESLİ OKU", false) {
                     respond("Kayıtlı notunuz: " + prefs.getString("note", "Henüz not yok."))
                 }, margins(-1, 52, 0, 0, 0, 8))
             }
             "SYSTEM" -> {
-                val items = listOf(
-                    "OFFLINE SPEECH MODEL" to if (modelReady) "READY" else "LOADING / CHECK REQUIRED",
-                    "TEXT TO SPEECH" to if (ttsReady) "INITIALIZED" else "INITIALIZING",
-                    "BACKGROUND VOICE" to "USER CONTROLLED",
-                    "NETWORK AI" to "FREE.AI WEBVIEW"
+                val diagnostics = listOf(
+                    "SPEECH ENGINE" to if (modelReady) "TURKISH MODEL READY" else "MODEL LOADING / CHECK",
+                    "TEXT TO SPEECH" to if (ttsReady) "ENGINE INITIALIZED" else "INITIALIZING",
+                    "BACKGROUND SERVICE" to "USER CONTROLLED",
+                    "ONLINE MODULE" to "FREE.AI WEBVIEW"
                 )
-                items.forEach { (name, value) ->
-                    val tile = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL; setPadding(17,16,17,16)
-                        background = hudPanel(Color.rgb(43,178,221))
-                        addView(TextView(this@MainActivity).apply {
-                            text = name; textSize = 10f; setTextColor(Color.rgb(95,178,208))
-                        })
-                        addView(TextView(this@MainActivity).apply {
-                            text = value; textSize = 15f; typeface = android.graphics.Typeface.DEFAULT_BOLD
-                            setTextColor(Color.WHITE); setPadding(0,6,0,0)
-                        })
-                    }
-                    page.addView(tile, margins(-1, -2, 0, 0, 0, 10))
+                diagnostics.forEachIndexed { index, item ->
+                    val tile = hologramCard(item.first, item.second, listOf("◉", "〰", "⌁", "✧")[index])
+                    page.addView(tile, margins(-1, -2, 0, 0, 0, 9))
                 }
                 page.addView(hudButton("↻  TÜRKÇE MODELİ YENİDEN YÜKLE", true) { loadOfflineSpeechModel() }, margins(-1, 54, 0, 10, 0, 8))
                 page.addView(hudButton("▶  ARKA PLAN DİNLEMESİNİ BAŞLAT", false) { startBackgroundListening() }, margins(-1, 52, 0, 0, 0, 8))
