@@ -123,6 +123,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
         actions.addView(hudButton("➤   GÖNDER", false) { hideKeyboard(); handleCommand(command.text.toString()) },
             LinearLayout.LayoutParams(0, 54, 1f).apply { leftMargin = 5 })
         content.addView(actions)
+        content.addView(hudButton("◉  ARKA PLAN DİNLEMESİNİ BAŞLAT", false) { startBackgroundListening() }, margins(-1, 50, 0, 10, 0, 5))
+        content.addView(hudButton("■  ARKA PLAN DİNLEMESİNİ DURDUR", false) { stopBackgroundListening() }, margins(-1, 50, 0, 0, 0, 4))
 
         sectionHud(content, "02  /  SYSTEM RESPONSE")
         answer = TextView(this).apply {
@@ -252,6 +254,35 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
         }.start()
     }
 
+    private fun startBackgroundListening() {
+        val missing = mutableListOf<String>()
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.RECORD_AUDIO)
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.POST_NOTIFICATIONS)
+        if (missing.isNotEmpty()) {
+            requestPermissions(missing.toTypedArray(), 71)
+            return
+        }
+        speechService?.stop()
+        speechService = null
+        model?.close()
+        model = null
+        modelReady = false
+        val intent = android.content.Intent(this, WakeWordService::class.java).setAction(WakeWordService.ACTION_START)
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+            status.text = "BACKGROUND VOICE  /  STARTING"
+            answer.text = "Arka plan dinlemesi etkinleştiriliyor. Bildirimde JARVIS aktif görünecek."
+        } catch (error: Exception) {
+            answer.text = "Arka plan servisi başlatılamadı: ${error.message ?: "izin veya sistem kısıtlaması"}"
+        }
+    }
+
+    private fun stopBackgroundListening() {
+        stopService(android.content.Intent(this, WakeWordService::class.java))
+        status.text = "BACKGROUND VOICE  /  STOPPED"
+        answer.text = "Arka plan dinlemesi durduruldu."
+    }
+
     private fun listenOffline() {
         if (!modelReady || model == null) {
             respond("Türkçe ses modeli henüz hazırlanıyor. Biraz bekleyin.")
@@ -277,6 +308,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 71) {
+            if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) startBackgroundListening()
+            else respond("Arka plan dinlemesi için mikrofon ve bildirim izinleri gerekli.")
+            return
+        }
         if (requestCode == 70 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             if (waitingForPermission) listenOffline()
         } else if (requestCode == 70) {
