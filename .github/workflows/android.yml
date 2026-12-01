@@ -33,10 +33,10 @@ jobs:
           test -s app/src/main/assets/model-tr-0.3/uuid
           echo "Model asset contents:"
           find app/src/main/assets/model-tr-0.3 -maxdepth 2 -type f | head -40
-          test -d app/src/main/assets/model-tr-0.3/am
-          test -d app/src/main/assets/model-tr-0.3/conf
-          test -f app/src/main/assets/model-tr-0.3/conf/model.conf
-          test -d app/src/main/assets/model-tr-0.3/graph || test -d app/src/main/assets/model-tr-0.3/graph-
+          test -s app/src/main/assets/model-tr-0.3/final.mdl
+          test -s app/src/main/assets/model-tr-0.3/HCLr.fst
+          test -s app/src/main/assets/model-tr-0.3/Gr.fst
+          test -s app/src/main/assets/model-tr-0.3/uuid
       - name: Build debug APK
         run: gradle assembleDebug
       - name: Upload APK
