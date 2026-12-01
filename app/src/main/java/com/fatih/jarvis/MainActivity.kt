@@ -50,128 +50,197 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
         loadOfflineSpeechModel()
     }
 
+    private lateinit var pageContainer: FrameLayout
+    private lateinit var memoryInput: EditText
+    private lateinit var mainRoot: LinearLayout
+
     private fun buildInterface() {
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        val root = LinearLayout(this).apply {
+        val bg = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.rgb(2, 7, 19), Color.rgb(5, 20, 39), Color.rgb(1, 5, 14)))
+        mainRoot = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(16, 10, 16, 12)
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(2, 7, 19), Color.rgb(5, 20, 39), Color.rgb(1, 5, 14)))
+            setPadding(18, 12, 18, 8)
+            background = bg
         }
-        val scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false }
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        scroll.addView(content)
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        dashboardRoot = root
+        pageContainer = FrameLayout(this)
+        mainRoot.addView(pageContainer, LinearLayout.LayoutParams(-1, 0, 1f))
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, 8, 0, 4)
+        }
+        val tabs = listOf("HOME", "VOICE", "MEMORY", "SYSTEM", "AI")
+        tabs.forEach { tab ->
+            nav.addView(Button(this).apply {
+                text = tab
+                textSize = 9f
+                isAllCaps = false
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                setTextColor(Color.rgb(75, 220, 255))
+                background = GradientDrawable().apply {
+                    setColor(Color.argb(210, 7, 28, 48))
+                    setStroke(1, Color.rgb(35, 137, 174))
+                    cornerRadius = 12f
+                }
+                setPadding(3, 0, 3, 0)
+                setOnClickListener { if (tab == "AI") openFreeAi() else showPage(tab) }
+            }, LinearLayout.LayoutParams(0, 48, 1f).apply { if (tab != "AI") rightMargin = 5 })
+        }
+        mainRoot.addView(nav, LinearLayout.LayoutParams(-1, 56))
+        dashboardRoot = mainRoot
+        setContentView(mainRoot)
+        showPage("HOME")
+    }
 
-        content.addView(TextView(this).apply {
-            text = "J.A.R.V.I.S"
-            textSize = 30f
+    private fun pageBase(title: String, subtitle: String): LinearLayout {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(2, 10, 2, 16)
+        }
+        page.addView(TextView(this).apply {
+            text = title
+            textSize = 27f
             typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.BOLD)
             setTextColor(Color.rgb(76, 225, 255))
-            gravity = Gravity.CENTER
-            letterSpacing = .28f
-            setShadowLayer(18f, 0f, 0f, Color.rgb(0, 170, 255))
-            setPadding(0, 12, 0, 0)
+            letterSpacing = .12f
+            setShadowLayer(16f, 0f, 0f, Color.rgb(0, 150, 255))
         })
-        content.addView(TextView(this).apply {
-            text = "PERSONAL AI  //  TACTICAL INTERFACE"
+        page.addView(TextView(this).apply {
+            text = subtitle
             textSize = 9f
             setTextColor(Color.rgb(105, 174, 207))
-            gravity = Gravity.CENTER
-            letterSpacing = .19f
-            setPadding(0, 3, 0, 4)
+            letterSpacing = .16f
+            setPadding(0, 3, 0, 18)
         })
+        return page
+    }
 
-        core = JarvisCoreView(this)
-        content.addView(core, LinearLayout.LayoutParams(-1, 230))
-
-        status = TextView(this).apply {
-            text = "●  CORE INITIALIZING  •  TURKISH MODEL LOADING"
-            textSize = 10f
-            gravity = Gravity.CENTER
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
-            letterSpacing = .06f
-            setTextColor(Color.rgb(255, 204, 111))
-            setPadding(12, 13, 12, 13)
-            background = hudPanel(Color.rgb(255, 190, 80))
-        }
-        content.addView(status, margins(-1, -2, 0, 2, 0, 12))
-
-        val telemetry = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        telemetry.addView(infoTile("AI CORE", "OFFLINE"), LinearLayout.LayoutParams(0, 54, 1f).apply { rightMargin = 5 })
-        telemetry.addView(infoTile("VOICE", "TURKISH"), LinearLayout.LayoutParams(0, 54, 1f).apply { leftMargin = 5; rightMargin = 5 })
-        telemetry.addView(infoTile("MEMORY", "LOCAL"), LinearLayout.LayoutParams(0, 54, 1f).apply { leftMargin = 5 })
-        content.addView(telemetry)
-
-        sectionHud(content, "01  /  VOICE COMMAND")
-        command = EditText(this).apply {
-            hint = "Bir komut girin..."
-            setHintTextColor(Color.rgb(85, 124, 150))
-            setTextColor(Color.WHITE)
-            textSize = 16f
-            minLines = 1
-            maxLines = 3
-            setPadding(16, 15, 16, 15)
-            background = hudPanel(Color.rgb(43, 178, 221))
-            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
-            setOnEditorActionListener { _, actionId, _ ->
-                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
+    private fun showPage(tab: String) {
+        val page = pageBase("J.A.R.V.I.S", when(tab) {
+            "HOME" -> "PERSONAL INTELLIGENCE  /  COMMAND DECK"
+            "VOICE" -> "AUDIO INTERFACE  /  TURKISH OFFLINE"
+            "MEMORY" -> "LOCAL STORAGE  /  PRIVATE NOTES"
+            else -> "DEVICE CONTROL  /  SERVICE STATUS"
+        })
+        val scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false }
+        when(tab) {
+            "HOME" -> {
+                core = JarvisCoreView(this)
+                page.addView(core, LinearLayout.LayoutParams(-1, 260))
+                status = TextView(this).apply {
+                    text = "●  CORE INITIALIZING"
+                    textSize = 10f
+                    gravity = Gravity.CENTER
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    setTextColor(Color.rgb(255, 204, 111))
+                    setPadding(12, 14, 12, 14)
+                    background = hudPanel(Color.rgb(255, 190, 80))
+                }
+                page.addView(status, margins(-1, -2, 0, 6, 0, 18))
+                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                row.addView(infoTile("AI CORE", "LOCAL"), LinearLayout.LayoutParams(0, 72, 1f).apply { rightMargin = 5 })
+                row.addView(infoTile("VOICE", "TR"), LinearLayout.LayoutParams(0, 72, 1f).apply { leftMargin = 5; rightMargin = 5 })
+                row.addView(infoTile("MEMORY", "ON"), LinearLayout.LayoutParams(0, 72, 1f).apply { leftMargin = 5 })
+                page.addView(row)
+                sectionHud(page, "SYSTEM RESPONSE")
+                answer = TextView(this).apply {
+                    text = "JARVIS çekirdeği başlatılıyor. Ses ve komut sistemleri hazırlanıyor."
+                    textSize = 15f
+                    setTextColor(Color.rgb(215, 237, 249))
+                    setPadding(18, 20, 18, 20)
+                    minHeight = 105
+                    background = hudPanel(Color.rgb(38, 127, 175))
+                }
+                page.addView(answer)
+                page.addView(hudButton("◉  SES KONTROLÜNE GEÇ", true) { showPage("VOICE") }, margins(-1, 54, 0, 18, 0, 0))
+            }
+            "VOICE" -> {
+                core = JarvisCoreView(this)
+                page.addView(core, LinearLayout.LayoutParams(-1, 230))
+                status = TextView(this).apply {
+                    text = if (modelReady) "TURKISH VOICE  /  READY" else "TURKISH VOICE  /  LOADING"
+                    textSize = 11f; gravity = Gravity.CENTER; setTextColor(Color.rgb(87,220,255))
+                    setPadding(12, 15, 12, 15); background = hudPanel(Color.rgb(43,178,221))
+                }
+                page.addView(status, margins(-1, -2, 0, 0, 0, 14))
+                command = EditText(this).apply {
+                    hint = "Jarvis'e komut ver..."
+                    setHintTextColor(Color.rgb(85,124,150)); setTextColor(Color.WHITE); textSize = 16f
+                    setPadding(16, 16, 16, 16); background = hudPanel(Color.rgb(43,178,221))
+                    imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
+                    setOnEditorActionListener { _, id, _ ->
+                        if (id == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
+                            hideKeyboard(); handleCommand(text.toString()); true
+                        } else false
+                    }
+                }
+                page.addView(command, margins(-1, -2, 0, 0, 0, 12))
+                page.addView(hudButton("◉  BAŞLAT / DİNLE", true) { hideKeyboard(); listenOffline() }, margins(-1, 58, 0, 0, 0, 9))
+                page.addView(hudButton("▶  ARKA PLAN DİNLEMESİNİ BAŞLAT", false) { startBackgroundListening() }, margins(-1, 52, 0, 0, 0, 8))
+                page.addView(hudButton("■  ARKA PLAN DİNLEMESİNİ DURDUR", false) { stopBackgroundListening() }, margins(-1, 52, 0, 0, 0, 12))
+                sectionHud(page, "SON YANIT")
+                answer = TextView(this).apply {
+                    text = "Komut bekleniyor."; textSize = 15f; setTextColor(Color.WHITE)
+                    setPadding(18, 20, 18, 20); minHeight = 90; background = hudPanel(Color.rgb(38,127,175))
+                }
+                page.addView(answer)
+            }
+            "MEMORY" -> {
+                page.addView(TextView(this).apply {
+                    text = "Cihazında saklanan notlar. Bu alan çevrimdışı kullanılabilir."
+                    textSize = 14f; setTextColor(Color.rgb(170,205,224)); setPadding(0, 4, 0, 18)
+                })
+                memoryInput = EditText(this).apply {
+                    hint = "Notunu buraya yaz..."
+                    setHintTextColor(Color.rgb(85,124,150)); setTextColor(Color.WHITE); textSize = 16f
+                    minLines = 5; gravity = Gravity.TOP; setPadding(16,16,16,16)
+                    background = hudPanel(Color.rgb(43,178,221))
+                    setText(prefs.getString("note", ""))
+                }
+                page.addView(memoryInput, margins(-1, 180, 0, 0, 0, 12))
+                page.addView(hudButton("▣  NOTU KAYDET", true) {
                     hideKeyboard()
-                    handleCommand(text.toString())
-                    true
-                } else false
+                    prefs.edit().putString("note", memoryInput.text.toString()).apply()
+                    Toast.makeText(this, "Not yerel hafızaya kaydedildi", Toast.LENGTH_SHORT).show()
+                }, margins(-1, 56, 0, 0, 0, 14))
+                page.addView(hudButton("⌕  KAYITLI NOTU SESLİ OKU", false) {
+                    respond("Kayıtlı notunuz: " + prefs.getString("note", "Henüz not yok."))
+                }, margins(-1, 52, 0, 0, 0, 8))
+            }
+            "SYSTEM" -> {
+                val items = listOf(
+                    "OFFLINE SPEECH MODEL" to if (modelReady) "READY" else "LOADING / CHECK REQUIRED",
+                    "TEXT TO SPEECH" to if (ttsReady) "INITIALIZED" else "INITIALIZING",
+                    "BACKGROUND VOICE" to "USER CONTROLLED",
+                    "NETWORK AI" to "FREE.AI WEBVIEW"
+                )
+                items.forEach { (name, value) ->
+                    val tile = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL; setPadding(17,16,17,16)
+                        background = hudPanel(Color.rgb(43,178,221))
+                        addView(TextView(this@MainActivity).apply {
+                            text = name; textSize = 10f; setTextColor(Color.rgb(95,178,208))
+                        })
+                        addView(TextView(this@MainActivity).apply {
+                            text = value; textSize = 15f; typeface = android.graphics.Typeface.DEFAULT_BOLD
+                            setTextColor(Color.WHITE); setPadding(0,6,0,0)
+                        })
+                    }
+                    page.addView(tile, margins(-1, -2, 0, 0, 0, 10))
+                }
+                page.addView(hudButton("↻  TÜRKÇE MODELİ YENİDEN YÜKLE", true) { loadOfflineSpeechModel() }, margins(-1, 54, 0, 10, 0, 8))
+                page.addView(hudButton("▶  ARKA PLAN DİNLEMESİNİ BAŞLAT", false) { startBackgroundListening() }, margins(-1, 52, 0, 0, 0, 8))
+                page.addView(hudButton("■  ARKA PLAN DİNLEMESİNİ DURDUR", false) { stopBackgroundListening() }, margins(-1, 52, 0, 0, 0, 8))
+                page.addView(TextView(this).apply {
+                    text = "Mikrofon yalnızca sen başlattığında etkinleşir. Aktif dinleme Android bildirimiyle gösterilir."
+                    textSize = 12f; setTextColor(Color.rgb(150,190,210)); setPadding(4,16,4,8)
+                })
             }
         }
-        content.addView(command, margins(-1, -2, 0, 0, 0, 9))
-
-        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        actions.addView(hudButton("◉   DİNLE", true) { hideKeyboard(); listenOffline() },
-            LinearLayout.LayoutParams(0, 54, 1f).apply { rightMargin = 5 })
-        actions.addView(hudButton("➤   GÖNDER", false) { hideKeyboard(); handleCommand(command.text.toString()) },
-            LinearLayout.LayoutParams(0, 54, 1f).apply { leftMargin = 5 })
-        content.addView(actions)
-        content.addView(hudButton("◉  ARKA PLAN DİNLEMESİNİ BAŞLAT", false) { startBackgroundListening() }, margins(-1, 50, 0, 10, 0, 5))
-        content.addView(hudButton("■  ARKA PLAN DİNLEMESİNİ DURDUR", false) { stopBackgroundListening() }, margins(-1, 50, 0, 0, 0, 4))
-
-        sectionHud(content, "02  /  SYSTEM RESPONSE")
-        answer = TextView(this).apply {
-            text = "JARVIS çevrimdışı çekirdeği başlatılıyor. Komutlarınız için hazır olduğumda bildireceğim."
-            textSize = 15f
-            setTextColor(Color.rgb(215, 237, 249))
-            setPadding(17, 17, 17, 17)
-            minHeight = 88
-            background = hudPanel(Color.rgb(38, 127, 175))
-        }
-        content.addView(answer)
-
-        sectionHud(content, "03  /  LOCAL MEMORY")
-        val memory = EditText(this).apply {
-            hint = "Sisteme kaydedilecek not..."
-            setHintTextColor(Color.rgb(85, 124, 150))
-            setTextColor(Color.WHITE)
-            textSize = 14f
-            setPadding(16, 14, 16, 14)
-            background = hudPanel(Color.rgb(43, 178, 221))
-            setText(prefs.getString("note", ""))
-        }
-        content.addView(memory, margins(-1, -2, 0, 0, 0, 8))
-        content.addView(hudButton("▣   HAFIZAYA KAYDET", false) {
-            hideKeyboard()
-            prefs.edit().putString("note", memory.text.toString()).apply()
-            respond("Bilgi yerel hafızaya kaydedildi.")
-        }, margins(-1, 52, 0, 0, 0, 4))
-
-        content.addView(TextView(this).apply {
-            text = "SECURE LOCAL SESSION     •     ANDROID DEVICE"
-            textSize = 8f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(76, 126, 154))
-            letterSpacing = .12f
-            setPadding(0, 17, 0, 10)
-        })
-        root.addView(hudButton("✦  ONLINE AI  /  FREE.AI", true) { openFreeAi() }, margins(-1, 54, 0, 8, 0, 0))
-        setContentView(root)
+        scroll.addView(page)
+        pageContainer.removeAllViews()
+        pageContainer.addView(scroll, FrameLayout.LayoutParams(-1, -1))
     }
 
     private fun openFreeAi() {
@@ -224,7 +293,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
         aiWebView?.stopLoading()
         aiWebView?.destroy()
         aiWebView = null
-        setContentView(dashboardRoot)
+        setContentView(mainRoot)
     }
 
     @Suppress("DEPRECATION")
