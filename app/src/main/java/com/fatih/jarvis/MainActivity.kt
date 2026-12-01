@@ -9,6 +9,11 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.app.AlertDialog
 import android.widget.*
 import android.speech.tts.TextToSpeech
 import org.json.JSONObject
@@ -27,6 +32,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
     private lateinit var answer: TextView
     private lateinit var command: EditText
     private lateinit var core: JarvisCoreView
+    private lateinit var dashboardRoot: LinearLayout
+    private var aiWebView: WebView? = null
     private var ttsReady = false
     private var model: Model? = null
     private var speechService: SpeechService? = null
@@ -55,6 +62,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        dashboardRoot = root
 
         content.addView(TextView(this).apply {
             text = "J.A.R.V.I.S"
@@ -162,7 +170,66 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
             letterSpacing = .12f
             setPadding(0, 17, 0, 10)
         })
+        root.addView(hudButton("✦  ONLINE AI  /  FREE.AI", true) { openFreeAi() }, margins(-1, 54, 0, 8, 0, 0))
         setContentView(root)
+    }
+
+    private fun openFreeAi() {
+        AlertDialog.Builder(this)
+            .setTitle("ONLINE AI  /  FREE.AI")
+            .setMessage("Bu sohbet internet üzerinden çalışır. Yazdıkların Free.ai sunucularına gönderilir. Şifre, adres, telefon numarası veya özel bilgilerini paylaşma. Ücretsiz günlük kullanım sınırı vardır. Devam edilsin mi?")
+            .setNegativeButton("VAZGEÇ", null)
+            .setPositiveButton("DEVAM ET") { _, _ -> showFreeAiWebView() }
+            .show()
+    }
+
+    private fun showFreeAiWebView() {
+        val screen = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(10, 8, 10, 8)
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(2, 7, 19), Color.rgb(5, 20, 39), Color.rgb(1, 5, 14)))
+        }
+        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        header.addView(hudButton("‹  GERİ", false) { closeFreeAi() }, LinearLayout.LayoutParams(100, 48))
+        header.addView(TextView(this).apply {
+            text = "  J.A.R.V.I.S  /  ONLINE BRAIN"
+            textSize = 12f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(76, 225, 255))
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        screen.addView(header, LinearLayout.LayoutParams(-1, 52))
+
+        val web = WebView(this)
+        aiWebView = web
+        web.setBackgroundColor(Color.rgb(2, 7, 19))
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.settings.loadsImagesAutomatically = true
+        web.settings.allowFileAccess = false
+        web.settings.allowContentAccess = false
+        web.settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val uri = request.url
+                return uri.scheme != "https" || (uri.host != "free.ai" && uri.host != "www.free.ai")
+            }
+        }
+        screen.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
+        setContentView(screen)
+        web.loadUrl("https://free.ai/embed/chat/")
+    }
+
+    private fun closeFreeAi() {
+        aiWebView?.stopLoading()
+        aiWebView?.destroy()
+        aiWebView = null
+        setContentView(dashboardRoot)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (aiWebView != null) closeFreeAi() else super.onBackPressed()
     }
 
     private fun infoTile(label: String, value: String) = LinearLayout(this).apply {
@@ -442,6 +509,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener, RecognitionListene
     }
 
     override fun onDestroy() {
+        aiWebView?.stopLoading()
+        aiWebView?.destroy()
+        aiWebView = null
         speechService?.stop()
         speechService = null
         model?.close()
